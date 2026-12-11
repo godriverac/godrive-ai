@@ -50,7 +50,7 @@
 
 ### Lista de prioridades (definida a 11/12/2026 — fazemos ponto a ponto)
 1. ✅ Decisões Way2Rentals (11/12): tarifa = a do website; agência = "Tarifa Online" (pedido o agency_id); pagamento no levantamento; chave API autorizada (200 € + IVA); email de teste = email pessoal do João (configurar em `RENTALS_TEST_CUSTOMER_EMAILS`). Resposta enviada ao suporte a 11/12 com estas decisões e as perguntas técnicas (origem, formato do corpo, email do Rentals por API, registo de pagamento, tarifas dos brokers, troca de password).
-2. ⏳ Servidor: GitHub (repositório privado) + Hetzner (IP fixo) → instalação automática.
+2. 🟡 Servidor: ✅ GitHub ligado e código enviado para github.com/godriverac/godrive-ai (11/12) · ⏳ Hetzner (IP fixo) · ⏳ *Secrets* do GitHub (SERVER_IP, SSH_PRIVATE_KEY, APP_ENV_FILE) — têm de ser colados pela GoDrive no GitHub, porque o acesso do Claude não permite gerir *Secrets*/Actions.
 3. ⏳ Verificação da empresa na Meta (começar cedo; demora dias).
 4. ⏳ Chave Anthropic.
 5. ⏳ Way2Rentals: enviar IP, receber rent_id da réplica, testes reais.
