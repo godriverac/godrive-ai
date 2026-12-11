@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Pagamentos{% endblock %}
+{% block content %}
+<h1>Pagamentos por link (Reduniq)</h1>
+{% if msg %}<div class="banner">{{ msg }}</div>{% endif %}
+<p class="hint">1) Crie o link na plataforma Reduniq com o valor indicado e a referência da reserva · 2) cole-o aqui e clique "Enviar" — o cliente recebe-o na conversa · 3) quando a Reduniq confirmar, indique a referência da transação e clique "Pago" — fica registado no Way2Rentals e o cliente é avisado · Prazo expirado: um gestor pode anular a reserva.</p>
+<table><tr><th>Prazo</th><th>Reserva</th><th>Cliente</th><th>Valor</th><th>Estado</th><th>Ações</th></tr>
+{% for p, r in rows %}<tr>
+<td>{{ p.deadline.strftime('%d/%m %H:%M') }}</td>
+<td><a href="/admin/conversations/{{ r.conversation_id }}">{{ r.rentals_reference }}</a><br><span class="hint">{{ r.pickup_at.strftime('%d/%m %H:%M') }} · {{ CHANNEL_LABEL.get(r.channel, r.channel) }}</span></td>
+<td>{{ r.customer_name }}<br><span class="hint">{{ r.customer_email }}</span></td>
+<td><b>{{ "%.2f"|format(p.amount) }} €</b></td>
+<td><span class="pill {{ 'ok' if p.status=='paid' else ('bad' if p.status in ('overdue','cancelled') else '') }}">{{ PAY_STATUS[p.status] }}</span>{% if p.provider_ref %}<br><span class="hint">{{ p.provider_ref }}</span>{% endif %}</td>
+<td>{% if p.status in ('awaiting_link','link_sent','overdue') %}
+  <form method="post" action="/admin/payments/{{ p.id }}/link" class="row"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="value" placeholder="https://... (link Reduniq)" value="{{ p.link_url or '' }}" style="width:220px"><button class="btn secondary">Enviar</button></form>
+  <form method="post" action="/admin/payments/{{ p.id }}/paid" class="row" style="margin-top:6px"><input type="hidden" name="csrf" value="{{ csrf }}"><input name="value" placeholder="Ref. transação" style="width:140px"><button class="btn">Pago</button></form>
+  {% if p.status=='overdue' and user.role in ('manager','admin') %}<form method="post" action="/admin/payments/{{ p.id }}/cancel" style="margin-top:6px" onsubmit="return confirm('Anular a reserva {{ r.rentals_reference }} no Way2Rentals?')"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary">Anular reserva</button></form>{% endif %}
+{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="hint">Sem pagamentos.</td></tr>{% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Intervenção humana{% endblock %}
+{% block content %}
+<h1>Pedidos que necessitam de intervenção humana</h1>
+<table><tr><th>Data</th><th>Motivo</th><th>Urgência</th><th>Estado</th><th></th></tr>
+{% for h in rows %}<tr>
+<td>{{ h.created_at.strftime('%d/%m %H:%M') }}</td><td><a href="/admin/conversations/{{ h.conversation_id }}">{{ h.reason }}</a></td>
+<td><span class="pill {{ 'bad' if h.urgency=='high' else '' }}">{{ 'Alta' if h.urgency=='high' else 'Normal' }}</span></td>
+<td>{{ 'Aberto' if h.status=='open' else 'Resolvido por ' ~ h.resolved_by }}</td>
+<td>{% if h.status=='open' %}<form method="post" action="/admin/handovers/{{ h.id }}/resolve"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary">Marcar resolvido</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="hint">Nada pendente.</td></tr>{% endfor %}
+</table>
+{% endblock %}

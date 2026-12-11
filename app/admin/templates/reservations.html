@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Reservas{% endblock %}
+{% block content %}
+<h1>Reservas criadas pelo assistente</h1>
+<table><tr><th>Data</th><th>Referência Rentals</th><th>Cliente</th><th>Canal</th><th>Levantamento</th><th>Devolução</th><th>Categoria</th><th>Valor</th><th>Email de confirmação</th></tr>
+{% for r in rows %}<tr>
+<td>{{ r.created_at.strftime('%d/%m %H:%M') }}</td><td><a href="/admin/conversations/{{ r.conversation_id }}">{{ r.rentals_reference }}</a></td>
+<td>{{ r.customer_name }}</td><td>{{ CHANNEL_LABEL.get(r.channel, r.channel) }}</td>
+<td>{{ r.pickup_station }} {{ r.pickup_at.strftime('%d/%m %H:%M') }}</td><td>{{ r.return_station }} {{ r.return_at.strftime('%d/%m %H:%M') }}</td>
+<td>{{ r.category_code }}</td><td>{{ "%.2f"|format(r.total_price) }} {{ r.currency }}</td>
+<td><span class="pill {{ 'ok' if r.email_status=='sent' else ('bad' if r.email_status=='failed' else '') }}">{{ {'sent':'Enviado','failed':'Falhou','pending':'Por enviar','disabled':'Desligado'}.get(r.email_status, r.email_status) }}</span>
+<form method="post" action="/admin/reservations/{{ r.id }}/email" style="margin-top:4px"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn secondary">{{ 'Reenviar' if r.email_status=='sent' else 'Enviar' }}</button></form></td></tr>
+{% else %}<tr><td colspan="9" class="hint">Ainda não há reservas.</td></tr>{% endfor %}
+</table>
+{% endblock %}

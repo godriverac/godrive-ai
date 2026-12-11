@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% block title %}Painel{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between">
+  <h1>Painel · últimos {{ m.days }} dias</h1>
+  <form class="row" method="get"><select name="days" onchange="this.form.submit()" style="width:auto">
+    {% for d in (1,7,30,90,365) %}<option value="{{d}}" {% if d==m.days %}selected{% endif %}>{{d}} dia(s)</option>{% endfor %}
+  </select></form>
+</div>
+{% for s in status if s.service == 'Rentals' and 'SIMULAÇÃO' in s.detail %}
+<div class="banner">Atenção: o sistema está ligado ao <b>Rentals simulado</b>. Preços, estações e reservas são fictícios.</div>
+{% endfor %}
+<div class="grid">
+  <div class="card kpi"><div class="label">Chamadas recebidas</div><div class="value">{{ m.calls_received }}</div></div>
+  <div class="card kpi"><div class="label">Chamadas atendidas</div><div class="value">{{ m.calls_answered }}</div></div>
+  <div class="card kpi"><div class="label">Conversas WhatsApp</div><div class="value">{{ m.whatsapp_conversations }}</div></div>
+  <div class="card kpi"><div class="label">Conversas chat do site</div><div class="value">{{ m.webchat_conversations }}</div></div>
+  <div class="card kpi"><div class="label">Pedidos de orçamento</div><div class="value">{{ m.quote_requests }}</div></div>
+  <div class="card kpi"><div class="label">Reservas realizadas</div><div class="value">{{ m.reservations }}</div></div>
+  <div class="card kpi"><div class="label">Taxa de conversão</div><div class="value">{{ m.conversion_rate }}%</div></div>
+  <div class="card kpi"><div class="label">Valor das reservas</div><div class="value">{{ "%.2f"|format(m.reservations_value) }} €</div></div>
+  <div class="card kpi"><div class="label">Duração média chamada</div><div class="value">{% if m.avg_call_seconds %}{{ m.avg_call_seconds//60 }}m{{ m.avg_call_seconds%60 }}s{% else %}—{% endif %}</div></div>
+  <div class="card kpi"><div class="label">Custo da IA (estimado)</div><div class="value">{{ "%.2f"|format(m.ai_cost_usd) }} $</div></div>
+  <div class="card kpi"><div class="label">Pagamentos pendentes</div><div class="value"><a href="/admin/payments">{{ m.payments_pending }}</a>{% if m.payments_overdue %} <span class="pill bad">{{ m.payments_overdue }} expirado(s)</span>{% endif %}</div></div>
+  <div class="card kpi"><div class="label">Orçamentos por responder</div><div class="value"><a href="/admin/quote-requests?status=open">{{ m.open_quote_requests }}</a></div></div>
+  <div class="card kpi"><div class="label">Intervenções humanas abertas</div><div class="value"><a href="/admin/handovers">{{ m.open_handovers }}</a></div></div>
+  <div class="card kpi"><div class="label">Erros de integração</div><div class="value">{{ m.integration_errors }}</div></div>
+</div>
+<div class="grid" style="margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+  <div class="card"><h2 style="margin-top:0">Receita por canal</h2>
+    {% for k,v in m.revenue_by_channel.items() %}<div class="row" style="justify-content:space-between"><span>{{ CHANNEL_LABEL.get(k,k) }}</span><b>{{ "%.2f"|format(v) }} €</b></div>{% else %}<p class="hint">Sem dados.</p>{% endfor %}</div>
+  <div class="card"><h2 style="margin-top:0">Receita por estação</h2>
+    {% for k,v in m.revenue_by_station.items() %}<div class="row" style="justify-content:space-between"><span>{{ k }}</span><b>{{ "%.2f"|format(v) }} €</b></div>{% else %}<p class="hint">Sem dados.</p>{% endfor %}</div>
+  <div class="card"><h2 style="margin-top:0">Origem das conversas WhatsApp</h2>
+    {% for k,v in m.sources.items() %}<div class="row" style="justify-content:space-between"><span>{{ k }}</span><b>{{ v }}</b></div>{% else %}<p class="hint">Sem dados.</p>{% endfor %}</div>
+  <div class="card"><h2 style="margin-top:0">Idiomas</h2>
+    {% for k,v in m.languages.items() %}<div class="row" style="justify-content:space-between"><span>{{ k }}</span><b>{{ v }}</b></div>{% else %}<p class="hint">Sem dados.</p>{% endfor %}</div>
+  <div class="card"><h2 style="margin-top:0">Motivos de não conversão</h2>
+    {% for k,v in m.lost_reasons.items() %}<div class="row" style="justify-content:space-between"><span>{{ k }}</span><b>{{ v }}</b></div>{% else %}<p class="hint">Sem dados.</p>{% endfor %}</div>
+</div>
+<h2>Estado dos serviços</h2>
+<table><tr><th>Serviço</th><th>Estado</th><th>Detalhe</th></tr>
+{% for s in status %}<tr><td>{{ s.service }}</td><td><span class="pill {{ 'ok' if s.ok else 'bad' }}">{{ 'OK' if s.ok else 'Atenção' }}</span></td><td>{{ s.detail }}</td></tr>{% endfor %}
+</table>
+{% endblock %}

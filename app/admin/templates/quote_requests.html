@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Pedidos de orçamento{% endblock %}
+{% block content %}
+<h1>Pedidos de orçamento</h1>
+<p class="hint">Recolhidos pelo assistente. Responda ao cliente com a proposta (na conversa) e atualize o estado — conta para a taxa de conversão.</p>
+<form class="row" method="get" style="margin-bottom:14px"><select name="status" style="width:auto" onchange="this.form.submit()">
+  <option value="">Todos</option>{% for k,v in QR_STATUS.items() %}<option value="{{k}}" {% if k==status %}selected{% endif %}>{{v}}</option>{% endfor %}</select></form>
+<table><tr><th>Recebido</th><th>Cliente</th><th>Levantamento</th><th>Devolução</th><th>Pessoas / necessidades</th><th>Estado</th></tr>
+{% for r in rows %}<tr>
+<td><a href="/admin/conversations/{{ r.conversation_id }}">{{ r.created_at.strftime('%d/%m %H:%M') }}</a><br><span class="hint">{{ CHANNEL_LABEL.get(r.channel, r.channel) }} · {{ r.language or '' }}</span></td>
+<td>{{ r.customer_name or '—' }}<br><span class="hint">{{ r.contact }}</span></td>
+<td>{{ r.pickup_location }}<br>{{ r.pickup_at.strftime('%d/%m/%Y %H:%M') }}</td>
+<td>{{ r.return_location }}<br>{{ r.return_at.strftime('%d/%m/%Y %H:%M') }}</td>
+<td>{{ r.passengers or '—' }}<br><span class="hint">{{ r.needs or '' }}</span></td>
+<td><form method="post" action="/admin/quote-requests/{{ r.id }}/status"><input type="hidden" name="csrf" value="{{ csrf }}">
+<select name="status" onchange="this.form.submit()" style="width:auto">{% for k,v in QR_STATUS.items() %}<option value="{{k}}" {% if k==r.status %}selected{% endif %}>{{v}}</option>{% endfor %}</select></form></td></tr>
+{% else %}<tr><td colspan="6" class="hint">Ainda não há pedidos.</td></tr>{% endfor %}
+</table>
+{% endblock %}

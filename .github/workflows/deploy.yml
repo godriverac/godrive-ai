@@ -1,0 +1,47 @@
+# Testes + instalação no servidor. Corre em cada alteração ao ramo "main" (ou manualmente).
+# Os segredos ficam em GitHub → Settings → Secrets and variables → Actions (nunca no código).
+name: testes-e-instalacao
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  instalar:
+    needs: testes
+    runs-on: ubuntu-latest
+    environment: producao   # permite exigir aprovação manual antes de instalar
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar chave SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.SERVER_IP }}" >> ~/.ssh/known_hosts
+      - name: Enviar código e configuração
+        env:
+          ENV_FILE: ${{ secrets.APP_ENV_FILE }}
+        run: |
+          ssh root@${{ secrets.SERVER_IP }} 'mkdir -p /opt/godrive/src'
+          rsync -az --delete --exclude .git --exclude '*.db' ./ root@${{ secrets.SERVER_IP }}:/opt/godrive/src/
+          printf '%s\n' "$ENV_FILE" | ssh root@${{ secrets.SERVER_IP }} 'umask 077; cat > /opt/godrive/.env'
+      - name: Instalar e arrancar
+        run: |
+          ssh root@${{ secrets.SERVER_IP }} 'set -e
+            sh /opt/godrive/src/deploy/setup-server.sh
+            cd /opt/godrive/src/deploy
+            set -a; . /opt/godrive/.env; set +a
+            docker compose up -d --build
+            sleep 15
+            curl -fsS http://localhost:80 -o /dev/null -H "Host: $DOMAIN" || true
+            docker compose ps'

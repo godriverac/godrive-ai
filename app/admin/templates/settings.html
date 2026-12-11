@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block title %}Configuração{% endblock %}
+{% block content %}
+<h1>Configuração do assistente</h1>
+{% if saved %}<div class="banner">Alterações guardadas. Ficam ativas na próxima mensagem dos clientes.</div>{% endif %}
+<p class="hint">Preços, disponibilidade, seguros e condições vêm sempre do Rentals e não se alteram aqui.</p>
+<form method="post" action="/admin/settings"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="card">
+  <label>Nome do assistente</label><input name="assistant_name" value="{{ v.assistant_name }}">
+  <label>Instruções adicionais <span class="hint">— tom, prioridades de venda, sugestões. Não podem anular as regras de segurança.</span></label>
+  <textarea name="extra_instructions" rows="5">{{ v.extra_instructions }}</textarea>
+  <label>Notas comerciais <span class="hint">— campanhas, mensagens a destacar</span></label>
+  <textarea name="commercial_notes">{{ v.commercial_notes }}</textarea>
+  <label>Horários de atendimento humano</label><input name="business_hours" value="{{ v.business_hours }}">
+  <label>Estações e pontos de entrega <span class="hint">— usado enquanto não há ligação ao Way2Rentals: moradas, horários, shuttle</span></label>
+  <textarea name="stations_info" rows="4">{{ v.stations_info }}</textarea>
+  <label>Mensagem após registar um pedido de orçamento <span class="hint">— o que o assistente promete ao cliente</span></label>
+  <input name="quote_response_time" value="{{ v.quote_response_time }}">
+  <label>Link para reservar no site <span class="hint">(opcional)</span></label><input name="booking_url" value="{{ v.booking_url }}" placeholder="https://www.godrive.pt/...">
+  <label>Texto do email de confirmação <span class="hint">— pagamento, documentos, caução, combustível, cancelamento, contactos</span></label>
+  <textarea name="confirmation_email_notes" rows="6">{{ v.confirmation_email_notes }}</textarea>
+  <label>Número para transferência de chamadas</label><input name="human_transfer_phone" value="{{ v.human_transfer_phone }}" placeholder="+351 ...">
+</div>
+<h2>Perguntas frequentes</h2>
+<div class="card" id="faq">
+  {% for f in v.faq %}<div class="faq-row"><label>Pergunta</label><input name="faq_q" value="{{ f.q }}"><label>Resposta</label><textarea name="faq_a">{{ f.a }}</textarea><hr></div>{% endfor %}
+  <div class="faq-row"><label>Nova pergunta</label><input name="faq_q"><label>Resposta</label><textarea name="faq_a"></textarea></div>
+  <p class="hint">Para apagar uma pergunta, apague o texto da pergunta e guarde.</p>
+</div>
+<h2>Estações</h2>
+<div class="card">
+  {% for s in stations %}<label>{{ s.name }} ({{ s.code }}) <span class="hint">— {{ s.opening_hours }}</span></label>
+  <textarea name="station_{{ s.code }}" rows="2" placeholder="Notas para o assistente: indicações de acesso, shuttle, particularidades">{{ v.station_notes.get(s.code, '') }}</textarea>{% else %}<p class="hint">Sem ligação ao Rentals.</p>{% endfor %}
+</div>
+<h2>Funcionalidades</h2>
+<div class="card">
+  {% set labels = {'webchat':'Chat do website','whatsapp':'WhatsApp','voice':'Atendimento telefónico','modify_reservations':'Alterar reservas (requer API real)','extend_rentals':'Prolongar alugueres (requer API real)','payment_links':'Links de pagamento (requer fornecedor)','followups':'Recuperação de propostas (requer consentimento e modelos aprovados)','confirmation_email':'Email de confirmação ao cliente'} %}
+  {% for k, on in v.features.items() %}<label style="font-weight:400"><input type="checkbox" name="feat_{{ k }}" {% if on %}checked{% endif %} style="width:auto"> {{ labels.get(k,k) }}</label>{% endfor %}
+</div>
+<p><button class="btn">Guardar alterações</button></p>
+</form>
+{% endblock %}

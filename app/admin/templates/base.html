@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}GoDrive AI{% endblock %} · GoDrive AI</title>
+<link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+{% if user %}
+<div class="layout">
+<nav class="side">
+  <div class="logo">GoDrive <span>AI</span></div>
+  <a href="/admin/">Painel</a>
+  <a href="/admin/conversations">Conversas</a>
+  <a href="/admin/quote-requests">Pedidos de orçamento</a>
+  <a href="/admin/handovers">Intervenção humana</a>
+  <a href="/admin/reservations">Reservas</a>
+  <a href="/admin/payments">Pagamentos</a>
+  <a href="/admin/test-chat">Testar assistente</a>
+  {% if user.role in ('manager','admin') %}
+  <a href="/admin/settings">Configuração</a>
+  <a href="/admin/events">Registos e erros</a>
+  {% endif %}
+  {% if user.role == 'admin' %}<a href="/admin/users">Utilizadores</a>{% endif %}
+  <form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="hint" style="color:#8fa0c2;margin-bottom:8px">{{ user.name }} · {{ ROLE_LABEL[user.role] }}</div>
+    <button class="btn secondary" type="submit">Sair</button></form>
+</nav>
+<main>{% block content %}{% endblock %}</main>
+</div>
+{% else %}{% block public %}{% endblock %}{% endif %}
+</body>
+</html>

@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Testar assistente{% endblock %}
+{% block content %}
+<h1>Testar o assistente</h1>
+<p class="hint">Conversa como se fosse um cliente no chat do site. Fica registada em "Conversas".</p>
+<div class="card" style="max-width:720px">
+  <div id="log" style="min-height:300px;max-height:60vh;overflow:auto"></div>
+  <form id="f" class="row" style="margin-top:12px"><input id="t" placeholder="Escreva uma mensagem..." autocomplete="off" style="flex:1">
+  <button class="btn">Enviar</button></form>
+</div>
+<script>
+const sid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)+Date.now()).replace(/[^A-Za-z0-9]/g,'');
+const log = document.getElementById('log');
+function add(cls, text){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;}
+document.getElementById('f').onsubmit = async (e) => {
+  e.preventDefault(); const t=document.getElementById('t'); const text=t.value.trim(); if(!text) return; t.value='';
+  add('user', text); add('tool', 'a pensar…');
+  try{
+    const r = await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({session_id:sid,message:text})});
+    log.lastChild.remove(); const j = await r.json();
+    if(!r.ok){add('tool','Erro: '+(j.detail||r.status));return;}
+    if(j.reply) add('assistant', j.reply);
+    if(j.handed_over) add('tool','Conversa encaminhada para um colaborador.');
+  }catch(err){log.lastChild.remove();add('tool','Erro de ligação.');}
+};
+</script>
+{% endblock %}

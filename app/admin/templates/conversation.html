@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% block title %}Conversa{% endblock %}
+{% block content %}
+<p><a href="/admin/conversations">← Conversas</a></p>
+<h1>{{ CHANNEL_LABEL.get(conv.channel, conv.channel) }} · {{ conv.customer_name or conv.external_id }}</h1>
+<div class="grid">
+  <div class="card kpi"><div class="label">Resultado</div><div class="value" style="font-size:18px">{{ OUTCOME_LABEL.get(conv.outcome, conv.outcome) }}</div></div>
+  <div class="card kpi"><div class="label">Idioma</div><div class="value" style="font-size:18px">{{ conv.language or '—' }}</div></div>
+  <div class="card kpi"><div class="label">Custo IA</div><div class="value" style="font-size:18px">{{ "%.4f"|format(conv.ai_cost_usd) }} $</div></div>
+  <div class="card kpi"><div class="label">Duração</div><div class="value" style="font-size:18px">{{ conv.duration_seconds or '—' }}{% if conv.duration_seconds %} s{% endif %}</div></div>
+</div>
+{% if conv.source %}<p class="hint">Origem: {{ conv.source }}</p>{% endif %}
+{% if conv.summary %}<h2>Resumo</h2><div class="card">{{ conv.summary }}</div>{% endif %}
+{% if reservations %}<h2>Reservas</h2><table><tr><th>Referência</th><th>Valor</th></tr>
+{% for r in reservations %}<tr><td>{{ r.rentals_reference }}</td><td>{{ "%.2f"|format(r.total_price) }} {{ r.currency }}</td></tr>{% endfor %}</table>{% endif %}
+<h2>Mensagens</h2>
+<div class="card">
+{% for m in msgs %}
+  {% if m.role == 'user' and m.data %}<div class="msg tool">⚙ resultados de ferramentas</div>
+  {% elif m.role == 'assistant' and m.data and not m.content %}<div class="msg tool">⚙ {% for b in m.data.content if b.type=='tool_use' %}{{ b.name }} {% endfor %}</div>
+  {% else %}<div class="msg {{ m.role }}">{% if m.role=='human_agent' %}<b>Colaborador:</b> {% endif %}{{ m.content }}</div>{% endif %}
+{% endfor %}
+</div>
+<h2>Intervenção humana</h2>
+<div class="card">
+  {% for h in handovers %}<p>{{ h.created_at.strftime('%d/%m %H:%M') }} — {{ h.reason }} <span class="pill">{{ h.status }}</span></p>{% endfor %}
+  {% if conv.channel != 'voice' %}
+  <form method="post" action="/admin/conversations/{{ conv.id }}/reply"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Responder ao cliente <span class="hint">(a IA deixa de responder nesta conversa)</span></label>
+    <textarea name="text" required></textarea><p><button class="btn">Enviar</button></p></form>
+  {% endif %}
+  <form method="post" action="/admin/conversations/{{ conv.id }}/status" class="row"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="btn secondary" name="status" value="ai">Devolver à IA</button>
+    <button class="btn secondary" name="status" value="human">Assumir conversa</button>
+    <button class="btn secondary" name="status" value="closed">Fechar</button></form>
+</div>
+{% endblock %}

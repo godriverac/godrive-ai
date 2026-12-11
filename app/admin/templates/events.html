@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Registos{% endblock %}
+{% block content %}
+<h1>Registos de auditoria e erros</h1>
+<form class="row" method="get" style="margin-bottom:14px"><select name="kind" style="width:auto" onchange="this.form.submit()">
+  <option value="">Todos</option>
+  {% for k,v in {'integration_error':'Erros de integração','audit':'Auditoria','booking':'Reservas','security':'Segurança'}.items() %}
+  <option value="{{k}}" {% if k==kind %}selected{% endif %}>{{v}}</option>{% endfor %}</select></form>
+<table><tr><th>Data</th><th>Tipo</th><th>Quem</th><th>Ação</th><th>Detalhes</th></tr>
+{% for e in rows %}<tr><td>{{ e.created_at.strftime('%d/%m %H:%M:%S') }}</td><td>{{ e.kind }}</td><td>{{ e.actor }}</td><td>{{ e.action }}</td>
+<td class="hint" style="max-width:420px;word-break:break-word">{{ e.details | tojson if e.details else '' }}</td></tr>
+{% else %}<tr><td colspan="5" class="hint">Sem registos.</td></tr>{% endfor %}
+</table>
+{% endblock %}

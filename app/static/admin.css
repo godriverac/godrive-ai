@@ -1,0 +1,37 @@
+/* Identidade visual GoDrive — substituir as cores e o logótipo pelos oficiais */
+:root{--brand:#0b5fff;--brand-dark:#0a3fa8;--accent:#ffb400;--bg:#f5f7fb;--card:#fff;--text:#18202f;--muted:#6b7385;--ok:#1a9c5b;--bad:#d64545;--line:#e3e7ef;--radius:10px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+a{color:var(--brand)}
+.layout{display:flex;min-height:100vh}
+nav.side{width:230px;background:#0f1b33;color:#cfd8ea;padding:20px 0;flex-shrink:0}
+nav.side .logo{font-weight:800;font-size:20px;color:#fff;padding:0 22px 18px}
+nav.side .logo span{color:var(--accent)}
+nav.side a{display:block;color:#cfd8ea;text-decoration:none;padding:10px 22px}
+nav.side a:hover,nav.side a.active{background:#1b2b4d;color:#fff}
+nav.side form{padding:16px 22px}
+main{flex:1;padding:28px;max-width:1300px}
+h1{font-size:24px;margin:0 0 18px}
+h2{font-size:18px;margin:24px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.kpi .label{color:var(--muted);font-size:13px}
+.kpi .value{font-size:26px;font-weight:700;margin-top:6px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#eef2f9;font-size:13px;color:var(--muted);font-weight:600}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;background:#eef2f9}
+.pill.ok{background:#dff5ea;color:var(--ok)}.pill.bad{background:#fbe3e3;color:var(--bad)}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;font-size:14px;text-decoration:none;display:inline-block}
+.btn:hover{background:var(--brand-dark)}.btn.secondary{background:#e8edf7;color:var(--text)}
+input,select,textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff}
+textarea{min-height:90px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.hint{color:var(--muted);font-size:13px;font-weight:400}
+.msg{padding:10px 14px;border-radius:10px;margin:8px 0;max-width:80%;white-space:pre-wrap}
+.msg.user{background:#eef2f9}.msg.assistant{background:#e5efff;margin-left:auto}
+.msg.human_agent{background:#fff4d6;margin-left:auto}.msg.tool{background:#f6f6f6;font-size:12px;color:var(--muted);max-width:100%}
+.banner{padding:12px 16px;border-radius:8px;background:#fff4d6;border:1px solid #f0d58a;margin-bottom:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.login{max-width:380px;margin:12vh auto}
+@media (max-width:800px){.layout{flex-direction:column}nav.side{width:100%;display:flex;flex-wrap:wrap;padding:8px}nav.side .logo{width:100%}nav.side a{padding:8px 12px}main{padding:16px}}

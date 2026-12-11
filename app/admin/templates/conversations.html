@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Conversas{% endblock %}
+{% block content %}
+<h1>Histórico de interações</h1>
+<form class="row" method="get" style="margin-bottom:14px">
+  <select name="channel" style="width:auto"><option value="">Todos os canais</option>
+    {% for k,v in CHANNEL_LABEL.items() %}<option value="{{k}}" {% if k==channel %}selected{% endif %}>{{v}}</option>{% endfor %}</select>
+  <select name="outcome" style="width:auto"><option value="">Todos os resultados</option>
+    {% for k,v in OUTCOME_LABEL.items() if k %}<option value="{{k}}" {% if k==outcome %}selected{% endif %}>{{v}}</option>{% endfor %}</select>
+  <button class="btn secondary">Filtrar</button>
+</form>
+<table><tr><th>Data</th><th>Canal</th><th>Cliente</th><th>Idioma</th><th>Resultado</th><th>Estado</th><th>Resumo</th></tr>
+{% for c in rows %}<tr>
+<td><a href="/admin/conversations/{{ c.id }}">{{ c.created_at.strftime('%d/%m %H:%M') }}</a></td>
+<td>{{ CHANNEL_LABEL.get(c.channel, c.channel) }}</td><td>{{ c.customer_name or c.external_id[-6:] }}</td>
+<td>{{ c.language or '—' }}</td><td>{{ OUTCOME_LABEL.get(c.outcome, c.outcome) }}{% if c.lost_reason %} <span class="hint">({{ c.lost_reason }})</span>{% endif %}</td>
+<td><span class="pill {{ 'bad' if c.status=='human' else '' }}">{{ {'ai':'IA','human':'Humano','closed':'Fechada'}[c.status] }}</span></td>
+<td class="hint">{{ (c.summary or '')[:120] }}</td></tr>
+{% else %}<tr><td colspan="7" class="hint">Ainda não há conversas.</td></tr>{% endfor %}
+</table>
+{% endblock %}
