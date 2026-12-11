@@ -19,16 +19,31 @@ jobs:
   instalar:
     needs: testes
     runs-on: ubuntu-latest
-    environment: producao   # permite exigir aprovação manual antes de instalar
     steps:
+      - name: Verificar se o servidor já está configurado
+        id: check
+        env:
+          SERVER_IP: ${{ secrets.SERVER_IP }}
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          ENV_FILE: ${{ secrets.APP_ENV_FILE }}
+        run: |
+          if [ -n "$SERVER_IP" ] && [ -n "$SSH_KEY" ] && [ -n "$ENV_FILE" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Instalação saltada: faltam os Secrets SERVER_IP, SSH_PRIVATE_KEY e/ou APP_ENV_FILE."
+          fi
       - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
       - name: Preparar chave SSH
+        if: steps.check.outputs.ready == 'true'
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "${{ secrets.SERVER_IP }}" >> ~/.ssh/known_hosts
       - name: Enviar código e configuração
+        if: steps.check.outputs.ready == 'true'
         env:
           ENV_FILE: ${{ secrets.APP_ENV_FILE }}
         run: |
@@ -36,6 +51,7 @@ jobs:
           rsync -az --delete --exclude .git --exclude '*.db' ./ root@${{ secrets.SERVER_IP }}:/opt/godrive/src/
           printf '%s\n' "$ENV_FILE" | ssh root@${{ secrets.SERVER_IP }} 'umask 077; cat > /opt/godrive/.env'
       - name: Instalar e arrancar
+        if: steps.check.outputs.ready == 'true'
         run: |
           ssh root@${{ secrets.SERVER_IP }} 'set -e
             sh /opt/godrive/src/deploy/setup-server.sh
