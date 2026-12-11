@@ -47,7 +47,7 @@ jobs:
         env:
           ENV_FILE: ${{ secrets.APP_ENV_FILE }}
         run: |
-          ssh root@${{ secrets.SERVER_IP }} 'mkdir -p /opt/godrive/src'
+          ssh root@${{ secrets.SERVER_IP }} 'mkdir -p /opt/godrive/src && (command -v rsync >/dev/null || (apt-get update -y && apt-get install -y rsync))'
           rsync -az --delete --exclude .git --exclude '*.db' ./ root@${{ secrets.SERVER_IP }}:/opt/godrive/src/
           printf '%s\n' "$ENV_FILE" | ssh root@${{ secrets.SERVER_IP }} 'umask 077; cat > /opt/godrive/.env'
       - name: Instalar e arrancar

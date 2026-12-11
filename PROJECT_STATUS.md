@@ -50,7 +50,7 @@
 
 ### Lista de prioridades (definida a 11/12/2026 — fazemos ponto a ponto)
 1. ✅ Decisões Way2Rentals (11/12): tarifa "Online" (a do website); **sem agência** (o Way2Rentals esclareceu que "Online" é a tarifa, não uma agência, e recomenda não usar agência porque a fatura iria para ela); pagamento no levantamento (`poa=1`); chave API autorizada (200 € + IVA, **pagamento único**, fatura enviada para contabilidade@gruponortecar.com); email de teste = email pessoal do João (configurar em `RENTALS_TEST_CUSTOMER_EMAILS`). **rent_id de produção = 345** (não 352). Respostas técnicas aplicadas no código: corpo em formulário, extras como lista de ids, origem `source` (5 WhatsApp, 2 Telefone, 6 Site), `addPayment` para pagamentos posteriores, email de confirmação enviado por nós (o do Rentals não sai em reservas por API). Ver `docs/WAY2RENTALS.md`.
-2. 🟡 Servidor: ✅ GitHub ligado e código enviado para github.com/godriverac/godrive-ai (11/12) · ⏳ Hetzner (IP fixo) · ⏳ *Secrets* do GitHub (SERVER_IP, SSH_PRIVATE_KEY, APP_ENV_FILE) — têm de ser colados pela GoDrive no GitHub, porque o acesso do Claude não permite gerir *Secrets*/Actions.
+2. 🟡 Servidor: ✅ GitHub ligado e código enviado para github.com/godriverac/godrive-ai (11/12) · ✅ Hetzner criado a 11/12: `godrive-ai`, CPX22 (2 vCPU AMD, 4 GB, 80 GB), Falkenstein, Ubuntu 24.04, backups ligados, **IP 128.140.93.130**, 23,89 €/mês + IVA (o plano Cost-Optimized estava indisponível) · ✅ IP enviado ao Way2Rentals para a lista branca (11/12) · ⏳ *Secrets* do GitHub (SERVER_IP, SSH_PRIVATE_KEY, APP_ENV_FILE) — têm de ser colados pela GoDrive no GitHub, porque o acesso do Claude não permite gerir *Secrets*/Actions.
 3. ⏳ Verificação da empresa na Meta (começar cedo; demora dias).
 4. ⏳ Chave Anthropic.
 5. ⏳ Way2Rentals: enviar IP, receber rent_id da réplica, testes reais.
@@ -83,7 +83,7 @@ Módulo 1: ver `docs/CUSTOS.md` (fixos ≈ 45–75 €/mês; chamadas ≈ 0,14 U
 | # | O quê | Custo |
 |---|---|---|
 | 1 | Conta Anthropic + chave de API | 20–50 USD para começar |
-| 2 | Contas GitHub (grátis) e Hetzner Cloud; servidor com IP fixo | ≈ 6–10 €/mês (preço exato confirmado no ecrã do Hetzner) |
+| 2 | Contas GitHub (grátis) e Hetzner Cloud; servidor com IP fixo | ✅ 23,89 €/mês + IVA (CPX22 + backups + IPv4) |
 | 3 | Meta Business Suite (acesso de administrador + verificação da empresa) e indicar o número de WhatsApp atual | Por mensagem; 1.000 respostas/mês gratuitas |
 | 4 | Condições comerciais, FAQ, estações e horários reais; quem responde aos orçamentos e em que prazo | — |
 | 5 | Way2Rentals: autorizar a chave; decidir a tarifa e a agência (pagamento já decidido: total, por link, com preço pré-pago); indicar o email de teste | 200 € + IVA |
