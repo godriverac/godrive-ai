@@ -5,6 +5,8 @@ Pontos da documentação e do suporte (email de 10/12/2026) que moldam este cód
 - Autenticação CHAP: /auth/login (cabeçalho username) devolve um "challenge";
   auth-token = SHA256(challenge + SHA256(password) + secret). Válido 24 h e só para o IP que o pediu.
   Os IPs têm de estar na lista branca do Way2Rentals.
+- Corpo dos pedidos: SÓ formulário (x-www-form-urlencoded); confirmado pelo suporte a 11/12/2026.
+- Origem: campo "source" com o id da origem. Pagamentos posteriores: booking/addPayment.
 - "Estações" para efeitos de reserva = locais (getLocals: id_local, designation, id_estacao, horários).
   Não há coordenadas nem moradas nos locais — vêm da configuração da GoDrive no painel.
 - Preço: getAvailabilityByGroup devolve, por grupo e por variante de preço (price_id: 0 = "Default",
@@ -93,8 +95,9 @@ class Way2RentalsClient(RentalsClient):
     name = "way2rentals"
 
     def __init__(self, base_url: str, username: str, password: str, secret: str, rent_id: int,
-                 agency_id: int | None = None, pay_on_arrival: bool = True, body_format: str = "json",
-                 http: httpx.Client | None = None, origin_label: str = "GoDrive AI"):
+                 agency_id: int | None = None, pay_on_arrival: bool = True, body_format: str = "form",
+                 http: httpx.Client | None = None, origin_label: str = "GoDrive AI",
+                 sources: dict | None = None, payment_type: int | None = None, payment_mode: int | None = None):
         if not (base_url and username and password and secret and rent_id):
             raise RentalsUnavailable("Credenciais do Way2Rentals incompletas (ver .env).")
         self.base_url = base_url.rstrip("/")
@@ -104,6 +107,8 @@ class Way2RentalsClient(RentalsClient):
         self.poa = pay_on_arrival
         self.body_format = body_format
         self.origin_label = origin_label
+        self.sources = sources or {"whatsapp": 5, "voice": 2, "webchat": 6}
+        self.payment_type, self.payment_mode = payment_type, payment_mode
         self.http = http or httpx.Client(timeout=20)
         self._token: str | None = None
         self._token_at = 0.0
@@ -290,7 +295,7 @@ class Way2RentalsClient(RentalsClient):
 
     # ---------------- reservas ----------------
     def _booking_payload(self, pickup_station, return_station, pickup_at, return_at, category_code, extras,
-                         customer: CustomerData, idempotency_key: str) -> dict:
+                         customer: CustomerData, idempotency_key: str, channel: str | None = None) -> dict:
         gid, _, pid = str(category_code).partition("-")
         extra_ids = [e[1:] for e in extras if e.upper().startswith("E")]
         ins_ids = [e[1:] for e in extras if e.upper().startswith("S")]
@@ -306,24 +311,27 @@ class Way2RentalsClient(RentalsClient):
              "poa": 1 if self.poa else 0}
         if pid:
             p["price_id"] = int(pid)
+        # Suporte (11/12/2026): texto com lista JSON de ids, ex. "[3,5]"; unidades repetem o id.
         if extra_ids:
-            p["vehicle_extras"] = {str(i): x for i, x in enumerate(extra_ids)}
+            p["vehicle_extras"] = json.dumps([int(x) for x in extra_ids])
         if ins_ids:
-            p["vehicle_insurances"] = {"0": ins_ids[0]}
+            p["vehicle_insurances"] = json.dumps([int(ins_ids[0])])
         if customer.flight_number:
             p["voo_in"] = customer.flight_number[:100]
-        if self.agency_id:
+        if self.agency_id:  # suporte recomenda NÃO usar agência (fatura iria para a agência)
             p["agency_id"] = int(self.agency_id)
+        if channel and self.sources.get(channel):
+            p["source"] = int(self.sources[channel])
         return p
 
     def create_reservation(self, pickup_station, return_station, pickup_at, return_at, category_code, extras,
-                           customer, expected_total, idempotency_key):
+                           customer, expected_total, idempotency_key, channel=None):
         # Passo 1 — criar (não bloqueia disponibilidade; expira sozinha em 72 h se não for confirmada).
         booking_id = self._held.get(idempotency_key)
         if booking_id is None:
             data = self._post("booking/createBookingMinified", self._booking_payload(
                 pickup_station, return_station, pickup_at, return_at, category_code, extras, customer,
-                idempotency_key))
+                idempotency_key, channel))
             booking_id = str((data or {}).get("id") or "")
             if not booking_id:
                 raise RentalsConflict("Way2Rentals não devolveu o id da reserva criada.")
@@ -369,11 +377,22 @@ class Way2RentalsClient(RentalsClient):
             customer_email=str(main.get("email") or ""))
 
     def register_payment(self, reference, amount, payment_reference):
-        # A documentação v2.0 só mostra campos de pagamento em confirmBooking (payed, reference, payed_amount).
-        # A VALIDAR com o Way2Rentals: se pode ser chamado numa reserva já confirmada para registar o pagamento.
-        self._post("booking/confirmBooking", {"bookingid": int(reference), "payed": 1,
-                                              "reference": str(payment_reference)[:255],
-                                              "payed_amount": round(float(amount), 2)})
+        # Suporte (11/12/2026): booking/addPayment (confirmBooking dá erro numa reserva já confirmada).
+        if not (self.payment_type and self.payment_mode):
+            raise RentalsUnavailable("Defina W2R_PAYMENT_TYPE e W2R_PAYMENT_MODE (ver booking/getPaymentTypes e "
+                                     "booking/getPaymentModes) antes de registar pagamentos.")
+        self._post("booking/addPayment", {"documentId": int(reference), "paymentType": int(self.payment_type),
+                                          "paymentMode": int(self.payment_mode), "value": round(float(amount), 2),
+                                          "reference": str(payment_reference)[:255]})
+
+    def list_document_sources(self) -> list[dict]:
+        return self._post("booking/getDocumentSources") or []
+
+    def list_payment_types(self) -> list[dict]:
+        return self._post("booking/getPaymentTypes") or []
+
+    def list_payment_modes(self) -> list[dict]:
+        return self._post("booking/getPaymentModes") or []
 
     def cancel_reservation(self, reference):
         self._post("booking/cancelBooking", {"bookingid": int(reference)})

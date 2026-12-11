@@ -148,7 +148,7 @@ class MockRentalsClient(RentalsClient):
         return offers
 
     def create_reservation(self, pickup_station, return_station, pickup_at, return_at, category_code,
-                           extras, customer: CustomerData, expected_total, idempotency_key):
+                           extras, customer: CustomerData, expected_total, idempotency_key, channel=None):
         with self._lock:
             if idempotency_key in self._by_idempotency:
                 ref = self._by_idempotency[idempotency_key]

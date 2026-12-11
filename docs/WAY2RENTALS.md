@@ -21,15 +21,26 @@
 | Notificações automáticas | Não existem | — |
 | Emails/SMS ao cliente | A API não envia nada | O GoDrive AI tem de enviar a confirmação (WhatsApp já envia; email por fazer) |
 
-## Diferenças entre a documentação e o email (a confirmar com o Way2Rentals)
-- **Origem da reserva:** o suporte diz que é aceite (ex.: "GoDrive AI — WhatsApp"), mas o campo não aparece na documentação de `createBookingMinified`. Por agora usamos `voucher` (referência GDAI-…) e `observations`. Falta saber o nome do campo.
-- **Formato do corpo dos pedidos:** a documentação mostra JSON num exemplo e "objetos JSON" em campos de texto noutros. O código suporta os dois (`W2R_BODY_FORMAT`); confirma-se no primeiro pedido real.
-- **Ambiente de testes:** o email fala numa réplica da base de dados, mas o `rent_id` de desenvolvimento ainda "está a indicar". Só testamos depois de o recebermos.
+## Respostas do suporte de 11/12/2026 (já aplicadas no código)
+| Tema | Resposta | No GoDrive AI |
+|---|---|---|
+| rent_id de produção | **345** (o 352 foi um lapso) | `.env.example` corrigido |
+| Chave API | 200 € + IVA, **pagamento único**; fatura enviada para contabilidade@gruponortecar.com | — |
+| Tarifa | "Online" (a do website), já associada à chave | — |
+| Agência | Não existe "Tarifa Online" como agência; "Online" é a tarifa. **Recomendam sem agência** (com agência, a fatura iria para a agência) | Sem agência (`W2R_AGENCY_ID` vazio) |
+| Pagamento no levantamento | Enviar `poa=1`; `price_poa` = `price` (não há regras próprias) | ✅ |
+| Origem | Campo `source` com o **id** da origem (`booking/getDocumentSources`): 2 = Telefone (Direto), 5 = WhatsApp, 6 = Online - Site | ✅ WhatsApp → 5, telefone → 2, chat do site → 6. Opcional: criar origens "GoDrive AI — …" no Rentals e trocar os ids |
+| Formato do corpo | **Só formulário** (sem JSON) | ✅ Corrigido; os testes rejeitam JSON |
+| Extras/seguros | Texto com lista JSON de ids, ex. `[3,5]`; unidades repetem o id | ✅ Corrigido |
+| Email de confirmação | O do Rentals **não** sai para reservas por API; recomendam que seja a nossa central a enviar | ✅ O nosso email fica ligado |
+| Pagamento registado mais tarde | `booking/addPayment` (documentId, paymentType, paymentMode, value, reference) | ✅ Programado; faltam os ids de tipo e modo de pagamento (consultar no 1.º teste) |
+| Tarifas dos brokers | Não há acesso pela API (cada chave só vê a sua tarifa); no Rentals existe exportar/importar preços por ficheiro | Módulo de preços: usar os ficheiros de exportação/importação |
+| Password | Mudam-na na passagem à conta real e enviam a nova por SMS ou WhatsApp | — |
 
 ## Bloqueios e custos
 1. **IP fixo do servidor** — o Way2Rentals só aceita pedidos de IPs na lista branca. Sem servidor não há testes reais. O ambiente onde desenvolvo não tem IP fixo nem acesso a esta API.
-2. **Chave da API: 200 € + IVA**. O email não diz se é um pagamento único ou periódico (a confirmar). Precisa de autorização.
-3. **Decisões da GoDrive** (pedidas pelo Way2Rentals): a tarifa a associar à chave e se as reservas ficam ligadas a alguma agência.
+2. ✅ **Chave da API: 200 € + IVA, pagamento único** — autorizada a 11/12/2026; fatura emitida.
+3. ✅ Decisões: tarifa "Online" (a do site), sem agência, pagamento no levantamento.
 
 ## Segurança
 - As credenciais circularam por email em texto simples. Depois de o servidor estar a funcionar, pedir ao Way2Rentals que **mude a password** e enviar a nova diretamente para o servidor (não por email).
@@ -41,4 +52,4 @@
 2. Criar o servidor na UE com IP fixo → enviar o IP ao Way2Rentals.
 3. Receber o `rent_id` da réplica → primeiros testes só de leitura (estações, grupos, preços) → comparar preços com o site/backoffice.
 4. Reservas fictícias na réplica, uma a uma, verificadas no backoffice.
-5. Passagem à conta real (rent_id 352) com arranque controlado.
+5. Passagem à conta real (rent_id 345) com nova password (enviada por SMS/WhatsApp) e arranque controlado.

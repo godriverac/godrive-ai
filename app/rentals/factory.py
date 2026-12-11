@@ -19,7 +19,10 @@ def get_rentals() -> RentalsClient:
 
             _client = Way2RentalsClient(s.w2r_base_url, s.w2r_username, s.w2r_password, s.w2r_secret,
                                         s.w2r_rent_id, agency_id=s.w2r_agency_id,
-                                        pay_on_arrival=s.w2r_pay_on_arrival, body_format=s.w2r_body_format)
+                                        pay_on_arrival=s.w2r_pay_on_arrival, body_format=s.w2r_body_format,
+                                        sources={"whatsapp": s.w2r_source_whatsapp, "voice": s.w2r_source_voice,
+                                                 "webchat": s.w2r_source_webchat},
+                                        payment_type=s.w2r_payment_type, payment_mode=s.w2r_payment_mode)
         else:
             from app.rentals.mock import MockRentalsClient
 

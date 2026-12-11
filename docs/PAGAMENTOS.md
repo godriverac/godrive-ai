@@ -26,5 +26,5 @@ Com uma API da Reduniq, o sistema cria o link sozinho e recebe o aviso de pagame
 5. Que credenciais são necessárias e como se renovam?
 
 ## A validar
-- **Way2Rentals:** a documentação só mostra campos de pagamento no passo "confirmar reserva". Falta perguntar se esse passo serve para registar o pagamento de uma reserva já confirmada, ou se existe outra via. Se falhar, o painel avisa para registar o pagamento manualmente no Way2Rentals.
+- **Way2Rentals (respondido a 11/12/2026):** o pagamento regista-se com `booking/addPayment` (programado). Faltam os ids do tipo e do modo de pagamento (Reduniq), que se consultam no 1.º teste com `getPaymentTypes`/`getPaymentModes`. Se falhar, o painel avisa para registar o pagamento manualmente.
 - **WhatsApp fora das 24 h:** se o cliente não responder durante mais de 24 h, um lembrete de pagamento exige um modelo de mensagem aprovado pela Meta (≈ 0,0142 € por mensagem). Fica para depois.

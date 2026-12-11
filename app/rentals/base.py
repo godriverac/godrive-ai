@@ -148,6 +148,7 @@ class RentalsClient(ABC):
         customer: CustomerData,
         expected_total: float,
         idempotency_key: str,
+        channel: str | None = None,
     ) -> ReservationResult:
         """Cria a reserva. Tem de ser idempotente para a mesma `idempotency_key`."""
 

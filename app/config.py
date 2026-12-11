@@ -36,7 +36,16 @@ class Settings:
     w2r_rent_id: int = field(default_factory=lambda: int(_env("W2R_RENT_ID", "0")))
     w2r_agency_id: int | None = field(default_factory=lambda: int(_env("W2R_AGENCY_ID")) if _env("W2R_AGENCY_ID") else None)
     w2r_pay_on_arrival: bool = field(default_factory=lambda: _bool("W2R_PAY_ON_ARRIVAL", True))
-    w2r_body_format: str = field(default_factory=lambda: _env("W2R_BODY_FORMAT", "json"))
+    # Confirmado pelo suporte (11/12/2026): só formulário; JSON no corpo não é suportado.
+    w2r_body_format: str = field(default_factory=lambda: _env("W2R_BODY_FORMAT", "form"))
+    # Origem da reserva (campo "source" = id de booking/getDocumentSources). Atuais: 2 Telefone (Direto),
+    # 5 WhatsApp, 6 Online - Site. Podem ser criadas origens "GoDrive AI — ..." no Rentals e usar os novos ids.
+    w2r_source_whatsapp: int = field(default_factory=lambda: int(_env("W2R_SOURCE_WHATSAPP", "5")))
+    w2r_source_voice: int = field(default_factory=lambda: int(_env("W2R_SOURCE_VOICE", "2")))
+    w2r_source_webchat: int = field(default_factory=lambda: int(_env("W2R_SOURCE_WEBCHAT", "6")))
+    # Para booking/addPayment (fase futura): ids de booking/getPaymentTypes e booking/getPaymentModes.
+    w2r_payment_type: int | None = field(default_factory=lambda: int(_env("W2R_PAYMENT_TYPE")) if _env("W2R_PAYMENT_TYPE") else None)
+    w2r_payment_mode: int | None = field(default_factory=lambda: int(_env("W2R_PAYMENT_MODE")) if _env("W2R_PAYMENT_MODE") else None)
     # O Way2Rentals não tem ambiente de testes: enquanto isto estiver desligado, com o Rentals real só
     # se podem criar reservas para os emails de teste autorizados abaixo.
     rentals_allow_real_bookings: bool = field(default_factory=lambda: _bool("RENTALS_ALLOW_REAL_BOOKINGS", False))

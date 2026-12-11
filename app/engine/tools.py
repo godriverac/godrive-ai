@@ -385,6 +385,7 @@ def _confirm(ctx: ToolContext, args: dict) -> dict:
             CustomerData(c["first_name"], c["last_name"], c["email"], c["phone"], c.get("country"),
                          c.get("flight_number")),
             expected_total=q.total_price, idempotency_key=pb.idempotency_key,
+            channel=ctx.conversation.channel,
         )
     except RentalsConflict as exc:
         pb.status = "failed"

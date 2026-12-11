@@ -5,6 +5,7 @@ cálculo do token, os formatos dos pedidos e as regras de segurança estão corr
 """
 import json
 from datetime import timedelta
+from urllib.parse import parse_qs
 
 import httpx
 import pytest
@@ -43,8 +44,11 @@ class FakeW2R:
         if self.expire_token_once:
             self.expire_token_once = False
             return httpx.Response(403, json={"status": 403, "info": "Forbidden", "data": None, "uidx": "x"})
-        body = json.loads(request.content or b"{}")
-        assert body.get("rentid") == RENT
+        # O Way2Rentals só aceita formulário (confirmado a 11/12/2026): rejeitar JSON como o servidor real.
+        assert request.headers.get("content-type", "").startswith("application/x-www-form-urlencoded"), \
+            "o corpo tem de ser formulário"
+        body = {k: v[0] for k, v in parse_qs(request.content.decode()).items()}
+        assert body.get("rentid") == str(RENT)
         self.calls.append((ep, body))
         return getattr(self, ep.replace("/", "_"))(body)
 
@@ -98,8 +102,10 @@ class FakeW2R:
         for k in ("date_start", "time_start", "date_end", "time_end", "vehicle_group", "driver_name",
                   "id_local_in", "id_local_out"):
             assert k in b, k
-        price = 170 if b.get("price_id") == 1 else 110  # poa
-        total = price + 20 + (15 if "1" in (b.get("vehicle_extras") or {}).values() else 0) + self.extra_on_create
+        extras = json.loads(b.get("vehicle_extras") or "[]")
+        assert isinstance(extras, list), "extras têm de ser lista JSON de ids"
+        price = 170 if b.get("price_id") == "1" else 110  # poa
+        total = price + 20 + (15 if 1 in extras else 0) + self.extra_on_create
         bid = str(self.next_id)
         self.next_id += 1
         self.bookings[bid] = {"id": bid, "status": "Please check", "valueTotal": f"{total:.2f}",
@@ -118,6 +124,12 @@ class FakeW2R:
         bk = self.bookings[str(b["bookingid"])]
         bk["status"] = "Abrogated"
         return ok(bk)
+
+    def booking_addPayment(self, b):
+        for k in ("documentId", "paymentType", "paymentMode", "value", "reference"):
+            assert k in b, k
+        self.bookings[str(b["documentId"])]["paid"] = b
+        return ok({"id": b["documentId"]})
 
     def booking_getBooking(self, b):
         return ok(self.bookings.get(str(b["bookingid"])))
@@ -176,14 +188,15 @@ def test_booking_two_steps_and_payload(w2r):
     client, fake = w2r
     p, r = dates()
     c = CustomerData("Ana", "Silva", "ana@example.com", "+351912345678", flight_number="TP1234")
-    res = client.create_reservation("1", "1", p, r, "1-1", ["E1", "S7"], c, 205.0, "idem-123")
+    res = client.create_reservation("1", "1", p, r, "1-1", ["E1", "S7"], c, 205.0, "idem-123", channel="whatsapp")
     assert res.status == "confirmed" and res.reference == "500" and res.total_price == 205.0
     eps = [e for e, _ in fake.calls]
     assert eps[-2:] == ["booking/createBookingMinified", "booking/confirmBooking"]
     payload = dict(fake.calls)["booking/createBookingMinified"]
-    assert payload["price_id"] == 1 and payload["poa"] == 1 and payload["voucher"].startswith("GDAI-")
-    assert payload["vehicle_extras"] == {"0": "1"} and payload["vehicle_insurances"] == {"0": "7"}
-    assert payload["voo_in"] == "TP1234" and payload["id_local_out"] == 1
+    assert payload["price_id"] == "1" and payload["poa"] == "1" and payload["voucher"].startswith("GDAI-")
+    assert payload["vehicle_extras"] == "[1]" and payload["vehicle_insurances"] == "[7]"
+    assert payload["voo_in"] == "TP1234" and payload["id_local_out"] == "1"
+    assert payload["source"] == "5" and "agency_id" not in payload  # origem WhatsApp; sem agência
 
 
 def test_never_confirms_above_accepted_price(w2r):
@@ -233,3 +246,15 @@ def test_engine_end_to_end_with_way2rentals(db, w2r, monkeypatch):
     done, err = execute_tool(ctx, "confirm_reservation", {"pending_booking_id": prep["pending_booking_id"]})
     assert not err, done
     assert done["status"] == "confirmed" and done["reference"] == "500" and done["total_price"] == 130.0
+
+
+def test_register_payment_uses_addpayment(w2r):
+    client, fake = w2r
+    p, r = dates()
+    res = client.create_reservation("1", "1", p, r, "1", [], CustomerData("A", "B", "a@b.pt", "+351900"), 130.0, "pay-1")
+    with pytest.raises(Exception, match="W2R_PAYMENT_TYPE"):
+        client.register_payment(res.reference, 130.0, "TX1")
+    client.payment_type, client.payment_mode = 3, 4
+    client.register_payment(res.reference, 130.0, "REDUNIQ TX1")
+    paid = fake.bookings[res.reference]["paid"]
+    assert paid["paymentType"] == "3" and paid["value"] == "130.0" and paid["reference"] == "REDUNIQ TX1"

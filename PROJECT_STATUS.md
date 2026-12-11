@@ -1,6 +1,6 @@
 # GoDrive AI — Estado do projeto
 
-**Última atualização:** 11/12/2026 · **Sessão 5 (pagamentos Reduniq preparados; fase atual sem pagamento + email de confirmação)**
+**Última atualização:** 11/12/2026 (tarde) · **Sessão 5 — respostas do Way2Rentals aplicadas**
 **Resumo:** Dois módulos. (1) Central de reservas com IA: núcleo construído e testado. **O WhatsApp avança primeiro, em modo pedidos de orçamento**, para a campanha de janeiro. (2) **Gestão diária de preços** (Porto Aeroporto): demonstração funcional publicada com os 6 brokers reais e preços fictícios; falta a ligação a dados e sistemas reais.
 
 ---
@@ -19,7 +19,7 @@
 |---|---|
 | Demonstração (posicionamento, simulação, regras, ciclo diário, relatório, email, CSV) | ✅ Concluída |
 | Fonte autorizada de preços públicos | ⛔ Pendente: API de parceiro DiscoverCars ou fornecedor de dados; por identificar para os outros 5 |
-| Ler/alterar tarifas no Way2Rentals | ⛔ A API v2.0 (recebida a 10/12) **não tem operações para ler ou alterar tarifas**: só devolve o preço final por grupo/datas. Alterar tarifas continua manual; perguntar ao Way2Rentals se existe outra via |
+| Ler/alterar tarifas no Way2Rentals | ⛔ Confirmado pelo Way2Rentals (11/12): a API não dá acesso às tarifas dos brokers (cada chave só vê a sua). **Alternativa:** no Rentals, cada tarifa permite exportar/importar preços por ficheiro — a aplicação de preços pode gerar o ficheiro de importação com as correções |
 | Serviço agendado + vigilância (Healthchecks.io) | ⏳ Depende do servidor UE (partilhado com o módulo 1) |
 | Piloto real DiscoverCars | ⏳ Depende dos três pontos acima |
 
@@ -33,7 +33,7 @@
 
 ### Como retomar noutra sessão
 1. Ler este ficheiro, `docs/ARQUITETURA.md`, `docs/WHATSAPP_ARRANQUE.md` e `docs/WAY2RENTALS.md`.
-2. `pip install -r requirements.txt` e `python -m pytest -q` (deve dar 63 testes aprovados).
+2. `pip install -r requirements.txt` e `python -m pytest -q` (deve dar 64 testes aprovados).
 3. Demonstração local: `python scripts/seed_demo.py` e depois `uvicorn app.main:app`. Abrir `http://localhost:8000/admin` (credenciais em `BOOTSTRAP_ADMIN_*` no `.env`). Para ver o modo pedidos de orçamento: `RENTALS_MODE=off`.
 
 ### Fases
@@ -45,11 +45,11 @@
 | 4 — WhatsApp | 🚀 **Prioridade.** ✅ Código, modo pedidos de orçamento, origem em anúncios e pausa quando um colega responde pela app — testados · ⏳ falta a chave da IA, o servidor e a conta Meta · ⏳ mensagens de voz por fazer |
 | 5 — Telefone | ✅ Ligação "Custom LLM" e eventos de fim de chamada · ⏳ falta a conta Vapi, o número e a transferência real |
 | 6 — Painel | ✅ Concluído (+ "Pedidos de orçamento", origem das conversas e **"Pagamentos"**) |
-| 7 — Testes | 🟡 63 testes automáticos aprovados · faltam testes com serviços reais, idiomas por voz e carga |
+| 7 — Testes | 🟡 64 testes automáticos aprovados · faltam testes com serviços reais, idiomas por voz e carga |
 | 8 — Produção | ⏳ Por iniciar |
 
 ### Lista de prioridades (definida a 11/12/2026 — fazemos ponto a ponto)
-1. ✅ Decisões Way2Rentals (11/12): tarifa = a do website; agência = "Tarifa Online" (pedido o agency_id); pagamento no levantamento; chave API autorizada (200 € + IVA); email de teste = email pessoal do João (configurar em `RENTALS_TEST_CUSTOMER_EMAILS`). Resposta enviada ao suporte a 11/12 com estas decisões e as perguntas técnicas (origem, formato do corpo, email do Rentals por API, registo de pagamento, tarifas dos brokers, troca de password).
+1. ✅ Decisões Way2Rentals (11/12): tarifa "Online" (a do website); **sem agência** (o Way2Rentals esclareceu que "Online" é a tarifa, não uma agência, e recomenda não usar agência porque a fatura iria para ela); pagamento no levantamento (`poa=1`); chave API autorizada (200 € + IVA, **pagamento único**, fatura enviada para contabilidade@gruponortecar.com); email de teste = email pessoal do João (configurar em `RENTALS_TEST_CUSTOMER_EMAILS`). **rent_id de produção = 345** (não 352). Respostas técnicas aplicadas no código: corpo em formulário, extras como lista de ids, origem `source` (5 WhatsApp, 2 Telefone, 6 Site), `addPayment` para pagamentos posteriores, email de confirmação enviado por nós (o do Rentals não sai em reservas por API). Ver `docs/WAY2RENTALS.md`.
 2. 🟡 Servidor: ✅ GitHub ligado e código enviado para github.com/godriverac/godrive-ai (11/12) · ⏳ Hetzner (IP fixo) · ⏳ *Secrets* do GitHub (SERVER_IP, SSH_PRIVATE_KEY, APP_ENV_FILE) — têm de ser colados pela GoDrive no GitHub, porque o acesso do Claude não permite gerir *Secrets*/Actions.
 3. ⏳ Verificação da empresa na Meta (começar cedo; demora dias).
 4. ⏳ Chave Anthropic.
@@ -69,7 +69,7 @@
 5. Voz no WhatsApp (transcrição) · 6. Telefone real (Vapi + SIP) · 8. Alterar/prolongar reservas · 9. 2FA, monitorização.
 
 ### Pontos a validar com as contas reais
-- **Email de confirmação (combinado a 11/12/2026):** a GoDrive tem um email de confirmação configurado no Rentals, mas o suporte do Way2Rentals disse que a API não envia emails. No 1.º teste na réplica verificar se chega o email do Rentals para reservas criadas por API. Se chegar → desligar o nosso no painel (evitar duplicados). Se não chegar → manter o nosso e copiar para o painel o texto usado no Rentals. Perguntar ao Way2Rentals se podem ativar o email para reservas por API.
+- **Email de confirmação:** ✅ resolvido a 11/12/2026 — o email do Rentals só sai quando a reserva é confirmada no próprio Rentals, não por API. O nosso email fica ligado; copiar para o painel o texto usado no Rentals.
 - Formato das mensagens enviadas pela app em coexistência (`message_echoes`).
 - Se a coexistência funciona com ligação direta à Meta ou exige um parceiro oficial (alternativa: número dedicado).
 
